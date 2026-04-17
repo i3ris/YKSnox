@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>YKSnox | Kişisel Sınav Asistanın</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 16px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-body); color: var(--text-main); padding-bottom: 80px; }
+
+        .navbar { position: fixed; top: 0; left: 0; right: 0; height: 60px; background: var(--bg-card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: center; z-index: 1000; box-shadow: var(--shadow); }
+        .navbar-brand { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 800; color: var(--primary); text-decoration: none; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: var(--bg-card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-muted); text-decoration: none; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .nav-item.active { color: var(--primary); }
+        .nav-item i { width: 24px; height: 24px; }
+
+        .container { max-width: 1200px; margin: 75px auto 0; padding: 0 1rem; }
+
+        .view { display: none; animation: fadeIn 0.3s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .motivation-banner { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%); color: white; padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; text-align: center; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2); }
+        #quoteText { font-size: 1rem; font-weight: 700; font-style: italic; line-height: 1.4; }
+
+        .card { background: var(--bg-card); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid var(--border); box-shadow: var(--shadow); }
+        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+        .card-title { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 700; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--bg-card); padding: 1rem; border-radius: var(--radius); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.25rem; }
+        .stat-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 1.1rem; font-weight: 800; }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        .form-group.full { grid-column: span 2; }
+        label { font-size: 0.8rem; font-weight: 600; color: var(--text-main); }
+        input, textarea, select { padding: 0.8rem; border: 1px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 1rem; width: 100%; }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0.8rem 1.2rem; border-radius: 10px; font-weight: 700; cursor: pointer; border: 1px solid transparent; font-family: inherit; transition: 0.2s; font-size: 0.9rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: #f1f5f9; color: var(--text-main); }
+        .btn-full { width: 100%; }
+
+        .timer-display { font-size: 5rem; font-weight: 800; text-align: center; margin: 1.5rem 0; color: var(--primary); font-variant-numeric: tabular-nums; letter-spacing: -2px; }
+        .timer-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+        .preset-btn { background: white; border: 2px solid var(--border); padding: 0.6rem; border-radius: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 0.85rem; }
+        .preset-btn.active { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+        
+        .custom-timer-group { display: flex; gap: 10px; margin-bottom: 1.5rem; align-items: flex-end; }
+        
+        .table-container { overflow-x: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th { text-align: left; padding: 0.75rem; font-size: 0.75rem; color: var(--text-muted); border-bottom: 2px solid var(--border); }
+        td { padding: 0.75rem; font-size: 0.85rem; border-bottom: 1px solid var(--border); }
+
+        .note-card { background: #fffbeb; border: 1px solid #fde68a; padding: 1rem; border-radius: 12px; margin-bottom: 0.75rem; }
+        .note-content { font-size: 0.9rem; margin-bottom: 0.5rem; line-height: 1.4; }
+        
+        @media (min-width: 768px) {
+            .container { padding: 0 2rem; }
+            .stats-grid { grid-template-columns: repeat(4, 1fr); }
+            .main-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+            .form-grid { grid-template-columns: repeat(4, 1fr); }
+            .form-group.full { grid-column: span 4; }
+        }
+
+        .alert { position: fixed; top: 70px; left: 1rem; right: 1rem; padding: 1rem; border-radius: 12px; z-index: 2000; box-shadow: var(--shadow); animation: slideDown 0.3s ease; }
+        @keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand"><i data-lucide="zap"></i> YKSnox</div>
+    </nav>
+
+    <div class="container">
+        <div id="alertContainer"></div>
+
+        <!-- DASHBOARD VIEW -->
+        <div id="dashboardView" class="view active">
+            <div class="motivation-banner"><p id="quoteText">Zorluklar başarının süsüdür...</p></div>
+            <div id="statsContainer" class="stats-grid"></div>
+            <div class="main-layout">
+                <div class="left">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title"><i data-lucide="plus"></i> Yeni Deneme Kaydı</div></div>
+                        <form id="denemeForm">
+                            <div class="form-grid">
+                                <div class="form-group full"><label>Sınav Tarihi</label><input type="date" id="tarih" required></div>
+                                <div class="form-group"><label>Türkçe</label><input type="number" id="turkce" step="0.25" placeholder="0.00"></div>
+                                <div class="form-group"><label>Matematik</label><input type="number" id="matematik" step="0.25" placeholder="0.00"></div>
+                                <div class="form-group"><label>Fen Bilimleri</label><input type="number" id="fen" step="0.25" placeholder="0.00"></div>
+                                <div class="form-group"><label>Sosyal Bilgiler</label><input type="number" id="sosyal" step="0.25" placeholder="0.00"></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full" style="margin-top: 1rem;">Kaydet</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div class="card-title"><i data-lucide="line-chart"></i> Net Gelişimi</div></div>
+                        <div style="height: 200px;"><canvas id="denemeChart"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div class="card-title"><i data-lucide="list"></i> Geçmiş Denemeler</div></div>
+                        <div class="table-container">
+                            <table id="examTable">
+                                <thead>
+                                    <tr>
+                                        <th>Tarih</th>
+                                        <th>Türkçe</th>
+                                        <th>Matematik</th>
+                                        <th>Fen Bil.</th>
+                                        <th>Sosyal Bil.</th>
+                                        <th>Toplam</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="examTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="right">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title"><i data-lucide="edit-3"></i> Notlarım</div></div>
+                        <form id="noteForm">
+                            <textarea id="noteContent" placeholder="Yeni not..."></textarea>
+                            <button type="submit" class="btn btn-secondary btn-full" style="margin-top: 0.5rem;">Ekle</button>
+                        </form>
+                        <div id="notesContainer" style="margin-top: 1rem;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TIMER VIEW -->
+        <div id="timerView" class="view">
+            <div class="card">
+                <div class="card-header"><div class="card-title"><i data-lucide="timer"></i> Odaklanma Sayacı</div></div>
+                <div class="timer-display" id="display">24:00</div>
+                <div class="timer-presets">
+                    <button class="preset-btn" onclick="setTimer(24)">24 dk</button>
+                    <button class="preset-btn" onclick="setTimer(30)">30 dk</button>
+                    <button class="preset-btn" onclick="setTimer(40)">40 dk</button>
+                </div>
+                <div class="custom-timer-group">
+                    <div class="form-group" style="flex: 1;"><label>Özel Dakika</label><input type="number" id="customMinutes" placeholder="Dakika gir..." min="1"></div>
+                    <button class="btn btn-secondary" onclick="applyCustomTimer()">Uygula</button>
+                </div>
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label><i data-lucide="volume-2" style="width:14px;"></i> Alarm Sesi Seç</label>
+                    <select id="alarmSelect">
+                        <option value="zil.mp3">Varsayılan Zil</option>
+                        <option value="lalala.mp3">La La La</option>
+                        <option value="trabzon.mp3">Bize Her Yer Trabzon</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">Başlat</button>
+                    <button class="btn btn-secondary" onclick="resetTimer()">Sıfırla</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" id="navDash" onclick="switchView('dashboard')"><i data-lucide="layout-grid"></i><span>Panel</span></div>
+        <div class="nav-item" id="navTimer" onclick="switchView('timer')"><i data-lucide="timer"></i><span>Sayaç</span></div>
+    </div>
+
+    <audio id="alarmAudio"></audio>
+
+    <script>
+        const API_URL = '/api';
+        let denemeChart = null;
+        let timerInterval = null;
+        let timeLeft = 24 * 60;
+        let isRunning = false;
+        let currentPresetsMinutes = 24;
+
+        function initIcons() { lucide.createIcons(); }
+        document.getElementById('tarih').valueAsDate = new Date();
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(viewName === 'dashboard') {
+                document.getElementById('dashboardView').classList.add('active');
+                document.getElementById('navDash').classList.add('active');
+                loadAll();
+            } else {
+                document.getElementById('timerView').classList.add('active');
+                document.getElementById('navTimer').classList.add('active');
+            }
+            initIcons();
+        }
+
+        function setTimer(minutes) {
+            clearInterval(timerInterval);
+            isRunning = false;
+            document.getElementById('startBtn').textContent = 'Başlat';
+            timeLeft = minutes * 60;
+            currentPresetsMinutes = minutes;
+            updateDisplay();
+        }
+
+        function applyCustomTimer() {
+            const val = document.getElementById('customMinutes').value;
+            if (val > 0) {
+                setTimer(parseInt(val));
+                showAlert('Özel süre uygulandı: ' + val + ' dk');
+            }
+        }
+
+        function updateDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('display').textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                document.getElementById('startBtn').textContent = 'Devam Et';
+            } else {
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        playAlarm();
+                        showAlert('Süre doldu! Mola zamanı. Başarılar!', 'success');
+                        resetTimer();
+                    }
+                }, 1000);
+                document.getElementById('startBtn').textContent = 'Durdur';
+            }
+            isRunning = !isRunning;
+        }
+
+        function playAlarm() {
+            const audio = document.getElementById('alarmAudio');
+            const selectedSound = document.getElementById('alarmSelect').value;
+            audio.src = `/alarm/${selectedSound}`;
+            audio.play().catch(e => console.error("Ses çalınamadı:", e));
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timeLeft = currentPresetsMinutes * 60;
+            updateDisplay();
+            document.getElementById('startBtn').textContent = 'Başlat';
+        }
+
+        async function loadAll() {
+            try {
+                const [examsRes, statsRes, quoteRes, notesRes, chartRes] = await Promise.all([
+                    fetch(`${API_URL}/denemeler`), fetch(`${API_URL}/analytics`), fetch(`${API_URL}/motivation`), fetch(`${API_URL}/notes`), fetch(`${API_URL}/analytics/chart`)
+                ]);
+                const exams = await examsRes.json();
+                const stats = await statsRes.json();
+                const quote = await quoteRes.json();
+                const notes = await notesRes.json();
+                const chartData = await chartRes.json();
+
+                renderExams(exams);
+                renderStats(stats);
+                renderNotes(notes);
+                renderChart(chartData);
+                document.getElementById('quoteText').textContent = quote.quote;
+                initIcons();
+            } catch (e) { console.error(e); }
+        }
+
+        function renderExams(exams) {
+            const tbody = document.getElementById('examTableBody');
+            tbody.innerHTML = exams.slice(0,5).map(e => `
+                <tr>
+                    <td>${new Date(e.exam_date).toLocaleDateString('tr-TR', {day:'2-digit', month:'2-digit'})}</td>
+                    <td>${(e.subjects.find(s=>s.subject_name==='Türkçe')||{net:0}).net}</td>
+                    <td>${(e.subjects.find(s=>s.subject_name==='Matematik')||{net:0}).net}</td>
+                    <td>${(e.subjects.find(s=>s.subject_name==='Fen')||{net:0}).net}</td>
+                    <td>${(e.subjects.find(s=>s.subject_name==='Sosyal')||{net:0}).net}</td>
+                    <td><b>${e.total_net.toFixed(2)}</b></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderStats(s) {
+            const container = document.getElementById('statsContainer');
+            container.innerHTML = `
+                <div class="stat-card"><div class="stat-label">TOPLAM DENEME</div><div class="stat-value">${s.deneme_sayisi}</div></div>
+                <div class="stat-card"><div class="stat-label">GENEL ORTALAMA</div><div class="stat-value">${s.genel_ortalama}</div></div>
+                <div class="stat-card"><div class="stat-label">SON 30 GÜN</div><div class="stat-value">${s.son_30_gun_ortalama}</div></div>
+                <div class="stat-card"><div class="stat-label">EN İYİ DERS</div><div class="stat-value" style="color:green">${s.en_guclu_ders}</div></div>
+            `;
+        }
+
+        function renderNotes(notes) {
+            const container = document.getElementById('notesContainer');
+            container.innerHTML = notes.map(n => `
+                <div class="note-card">
+                    <p class="note-content">${n.content}</p>
+                    <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted);">
+                        <span>${new Date(n.created_at).toLocaleDateString('tr-TR')}</span>
+                        <span style="color:red; cursor:pointer;" onclick="deleteNote(${n.id})">Sil</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderChart(data) {
+            const ctx = document.getElementById('denemeChart').getContext('2d');
+            if (denemeChart) denemeChart.destroy();
+            denemeChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.tarihler.map(t => new Date(t).toLocaleDateString('tr-TR', {day:'numeric', month:'short'})),
+                    datasets: [{ label: 'Net', data: data.toplam, borderColor: '#2563eb', tension: 0.4, fill: true, backgroundColor: 'rgba(37, 99, 235, 0.05)' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        async function deleteNote(id) {
+            await fetch(`${API_URL}/notes/${id}`, { method: 'DELETE' });
+            loadAll();
+        }
+
+        document.getElementById('denemeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                exam_date: document.getElementById('tarih').value,
+                subjects: [
+                    { subject_name: 'Türkçe', net: parseFloat(document.getElementById('turkce').value)||0 },
+                    { subject_name: 'Matematik', net: parseFloat(document.getElementById('matematik').value)||0 },
+                    { subject_name: 'Fen', net: parseFloat(document.getElementById('fen').value)||0 },
+                    { subject_name: 'Sosyal', net: parseFloat(document.getElementById('sosyal').value)||0 }
+                ]
+            };
+            const res = await fetch(`${API_URL}/denemeler`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (res.ok) { showAlert('Kaydedildi!'); loadAll(); }
+        });
+
+        document.getElementById('noteForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const content = document.getElementById('noteContent').value;
+            await fetch(`${API_URL}/notes`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content })
+            });
+            document.getElementById('noteContent').value = '';
+            loadAll();
+        });
+
+        function showAlert(m) {
+            const c = document.getElementById('alertContainer');
+            c.innerHTML = `<div class="alert alert-success">${m}</div>`;
+            setTimeout(() => c.innerHTML = '', 3000);
+        }
+
+        initIcons();
+        loadAll();
+    </script>
+</body>
+</html>

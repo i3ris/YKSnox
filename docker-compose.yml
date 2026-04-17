@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend_data:/app/data
+      - ./frontend:/app/static
+      - ./alarm:/app/alarm
+    environment:
+      - DATABASE_URL=sqlite:///./app/data/yksnox.db
+      - PYTHONUTF8=1
+    restart: unless-stopped
